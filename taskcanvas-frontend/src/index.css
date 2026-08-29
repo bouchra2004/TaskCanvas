@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@theme {
+  /* Jaune pastel chaleureux — couleur signature */
+  --color-primary-50: #fffdf5;
+  --color-primary-100: #fff9e0;
+  --color-primary-200: #fef2bd;
+  --color-primary-300: #fde68a;
+  --color-primary-400: #fbd34d;
+  --color-primary-500: #f5c020;
+  --color-primary-600: #dba30f;
+  --color-primary-700: #b5810c;
+
+  /* Neutres chauds (plutôt que du gris froid par défaut) */
+  --color-cream-50: #fffefb;
+  --color-cream-100: #fdfaf3;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+}

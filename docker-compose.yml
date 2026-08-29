@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: taskcanvas-db
+    environment:
+      POSTGRES_DB: taskcanvas
+      POSTGRES_USER: taskcanvas_user
+      POSTGRES_PASSWORD: taskcanvas_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskcanvas_user -d taskcanvas"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  backend:
+    build: ./taskcanvas-backend
+    container_name: taskcanvas-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: taskcanvas
+      DB_USER: taskcanvas_user
+      DB_PASSWORD: taskcanvas_pass
+      JWT_SECRET: ${JWT_SECRET:-cle-secrete-de-production-a-changer-min-32-caracteres}
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  frontend:
+    build: ./taskcanvas-frontend
+    container_name: taskcanvas-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    deploy:
+      resources:
+        limits:
+          memory: 100m
+
+volumes:
+  postgres_data:
