@@ -1,0 +1,15 @@
+# Backend
+taskcanvas-backend/target/
+taskcanvas-backend/.mvn/
+
+# Frontend
+taskcanvas-frontend/node_modules/
+taskcanvas-frontend/dist/
+
+# Secrets
+.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
