@@ -24,3 +24,7 @@ server:
 jwt:
   secret: ${JWT_SECRET:cle-secrete-de-developpement-a-changer-en-production-min-32-caracteres}
   expiration-ms: 86400000
+
+prediction:
+  service:
+    url: ${PREDICTION_SERVICE_URL:http://localhost:8000}

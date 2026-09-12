@@ -29,6 +29,7 @@ services:
       DB_PASSWORD: taskcanvas_pass
       JWT_SECRET: ${JWT_SECRET:-cle-secrete-de-production-a-changer-min-32-caracteres}
       FRONTEND_URL: http://localhost:3000
+      PREDICTION_SERVICE_URL: http://prediction-service:8000
     ports:
       - "8080:8080"
     depends_on:
@@ -38,6 +39,14 @@ services:
       resources:
         limits:
           memory: 512m
+
+  prediction-service:
+    build: ./prediction-service
+    container_name: prediction-service
+    deploy:
+      resources:
+        limits:
+          memory: 384m
 
   frontend:
     build: ./taskcanvas-frontend

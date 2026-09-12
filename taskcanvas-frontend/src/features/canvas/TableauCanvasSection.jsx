@@ -24,12 +24,16 @@ export default function TableauCanvasSection({ tableau, tableauId }) {
     tableau.structure ? JSON.parse(tableau.structure) : null
   );
 
-  useEffect(() => {
+  const rafraichirTaches = () => {
     getTachesByTableau(tableauId).then((taches) => {
       const map = {};
       taches.forEach((t) => { map[t.celluleId] = t; });
       setTachesParCelluleId(map);
     });
+  };
+
+  useEffect(() => {
+    rafraichirTaches();
   }, [tableauId]);
 
   const sauvegarderStructure = async (nouvelleStructure) => {
@@ -148,6 +152,11 @@ export default function TableauCanvasSection({ tableau, tableauId }) {
       await sauvegarderStructure({ ...canvasState.structure, cellules: nouvellesCellules });
       toast.success('Tâche créée');
     }
+
+    // Re-fetch 2 secondes après pour récupérer la prédiction calculée asynchronement
+    setTimeout(() => {
+      rafraichirTaches();
+    }, 2000);
   };
 
   const handleColonneLabelClick = (colonne, position) => {

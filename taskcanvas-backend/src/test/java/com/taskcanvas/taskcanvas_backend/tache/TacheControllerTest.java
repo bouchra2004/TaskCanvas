@@ -1,8 +1,4 @@
 package com.taskcanvas.taskcanvas_backend.tache;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,13 +8,21 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+
 @ExtendWith(MockitoExtension.class)
 public class TacheControllerTest {
+
     @Mock
-    private TacheRepository tacheRepository;
+    private TacheService tacheService;
 
     @InjectMocks
     private TacheController tacheController;
@@ -27,7 +31,7 @@ public class TacheControllerTest {
     private Tache tacheExistante;
 
     @BeforeEach
-    void setUp(){
+    void setUp() {
         tableauId = UUID.randomUUID();
         tacheExistante = new Tache();
         tacheExistante.setId(UUID.randomUUID());
@@ -37,100 +41,82 @@ public class TacheControllerTest {
         tacheExistante.setStatut("A_FAIRE");
         tacheExistante.setDateCreation(LocalDateTime.now());
     }
+
     @Test
-    void getTaches_avecTabeauId_doitAppelerFindByTableauId(){
+    void getTaches_avecTableauId_doitAppelerTacheService() {
+        when(tacheService.getTaches(tableauId)).thenReturn(List.of(tacheExistante));
 
-        //Arrange
-        when(tacheRepository.findByTableauId(tableauId)).thenReturn(List.of(tacheExistante));
-
-        //Act
         List<Tache> resultat = tacheController.getTaches(tableauId);
-        //assert
 
         assertEquals(1, resultat.size());
-        verify(tacheRepository, times(1)).findByTableauId(tableauId);
-        verify(tacheRepository, never()).findAll();
+        verify(tacheService, times(1)).getTaches(tableauId);
     }
 
     @Test
-    void getTaches_sansTableauId_doitAppelerFindAll() {
-        // Arrange
-        when(tacheRepository.findAll()).thenReturn(List.of(tacheExistante));
+    void getTaches_sansTableauId_doitAppelerTacheService() {
+        when(tacheService.getTaches(null)).thenReturn(List.of(tacheExistante));
 
-        // Act
         List<Tache> resultat = tacheController.getTaches(null);
 
-        // Assert
         assertEquals(1, resultat.size());
-        verify(tacheRepository, times(1)).findAll();
-        verify(tacheRepository, never()).findByTableauId(any());
+        verify(tacheService, times(1)).getTaches(null);
     }
 
     @Test
-    void creerTache_doitAssignerStatutParDefaut_siNonFourni() {
-        // Arrange
+    void getTacheParId_doitRetournerTache_quandExiste() {
+        when(tacheService.getTacheParId(tacheExistante.getId())).thenReturn(Optional.of(tacheExistante));
+
+        ResponseEntity<Tache> reponse = tacheController.getTacheParId(tacheExistante.getId());
+
+        assertEquals(200, reponse.getStatusCode().value());
+        assertEquals("Tâche existante", reponse.getBody().getTitre());
+    }
+
+    @Test
+    void getTacheParId_doitRetourner404_quandInexistante() {
+        UUID idInexistant = UUID.randomUUID();
+        when(tacheService.getTacheParId(idInexistant)).thenReturn(Optional.empty());
+
+        ResponseEntity<Tache> reponse = tacheController.getTacheParId(idInexistant);
+
+        assertEquals(404, reponse.getStatusCode().value());
+    }
+
+    @Test
+    void creerTache_doitDeleguerAuService() {
         Tache nouvelleTache = new Tache();
-        nouvelleTache.setTableauId(tableauId);
-        nouvelleTache.setCelluleId("cell-row-2-col-1");
         nouvelleTache.setTitre("Nouvelle tâche");
-        // statut volontairement non défini
 
-        when(tacheRepository.save(any(Tache.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tacheService.creerTache(any(Tache.class))).thenReturn(nouvelleTache);
 
-        // Act
-        Tache resultat = tacheController.creerTache(nouvelleTache);
-       // Assert
-        assertEquals("A_FAIRE", resultat.getStatut());
-        assertNotNull(resultat.getDateCreation());
-    }
-    @Test
-    void creerTache_doitConserverStatutFourni_siPresent() {
-        // Arrange
-        Tache nouvelleTache = new Tache();
-        nouvelleTache.setTableauId(tableauId);
-        nouvelleTache.setCelluleId("cell-row-2-col-1");
-        nouvelleTache.setTitre("Tâche déjà en cours");
-        nouvelleTache.setStatut("EN_COURS");
-
-        when(tacheRepository.save(any(Tache.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
         Tache resultat = tacheController.creerTache(nouvelleTache);
 
-        // Assert
-        assertEquals("EN_COURS", resultat.getStatut());
+        assertNotNull(resultat);
+        verify(tacheService, times(1)).creerTache(nouvelleTache);
     }
 
     @Test
-    void mettreAJourTache_doitModifierLesChampsAttendus() {
-        // Arrange
+    void mettreAJourTache_doitRetourner200EtTacheModifiee() {
         Tache donneesModifiees = new Tache();
         donneesModifiees.setTitre("Titre modifié");
-        donneesModifiees.setDescription("Nouvelle description");
-        donneesModifiees.setCouleur("#bfdbfe");
-        donneesModifiees.setStatut("TERMINE");
 
-        when(tacheRepository.findById(tacheExistante.getId())).thenReturn(Optional.of(tacheExistante));
-        when(tacheRepository.save(any(Tache.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(tacheService.mettreAJourTache(eq(tacheExistante.getId()), any(Tache.class)))
+                .thenReturn(Optional.of(tacheExistante));
 
-        // Act
         ResponseEntity<Tache> reponse = tacheController.mettreAJourTache(tacheExistante.getId(), donneesModifiees);
 
-        // Assert
         assertEquals(200, reponse.getStatusCode().value());
-        assertEquals("Titre modifié", reponse.getBody().getTitre());
-        assertEquals("TERMINE", reponse.getBody().getStatut());
+        verify(tacheService, times(1)).mettreAJourTache(eq(tacheExistante.getId()), any(Tache.class));
     }
+
     @Test
     void mettreAJourTache_doitRetourner404_quandInexistante() {
-        // Arrange
         UUID idInexistant = UUID.randomUUID();
-        when(tacheRepository.findById(idInexistant)).thenReturn(Optional.empty());
+        when(tacheService.mettreAJourTache(eq(idInexistant), any(Tache.class)))
+                .thenReturn(Optional.empty());
 
-        // Act
         ResponseEntity<Tache> reponse = tacheController.mettreAJourTache(idInexistant, new Tache());
 
-        // Assert
         assertEquals(404, reponse.getStatusCode().value());
     }
 }

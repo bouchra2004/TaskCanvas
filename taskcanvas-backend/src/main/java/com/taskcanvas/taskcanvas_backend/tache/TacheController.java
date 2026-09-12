@@ -2,7 +2,7 @@ package com.taskcanvas.taskcanvas_backend.tache;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.time.LocalDateTime;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -10,39 +10,33 @@ import java.util.UUID;
 @RequestMapping("/api/taches")
 public class TacheController {
 
-    private final TacheRepository tacheRepository;
+    private final TacheService tacheService;
 
-    public TacheController(TacheRepository tacheRepository) {
-        this.tacheRepository = tacheRepository;
+    public TacheController(TacheService tacheService) {
+        this.tacheService = tacheService;
     }
 
     @GetMapping
     public List<Tache> getTaches(@RequestParam(required = false) UUID tableauId) {
-        if (tableauId != null) {
-            return tacheRepository.findByTableauId(tableauId);
-        }
-        return tacheRepository.findAll();
+        return tacheService.getTaches(tableauId);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Tache> getTacheParId(@PathVariable UUID id) {
+        return tacheService.getTacheParId(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public Tache creerTache(@RequestBody Tache tache) {
-        tache.setDateCreation(LocalDateTime.now());
-        if (tache.getStatut() == null) {
-            tache.setStatut("A_FAIRE");
-        }
-        return tacheRepository.save(tache);
+        return tacheService.creerTache(tache);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Tache> mettreAJourTache(@PathVariable UUID id, @RequestBody Tache donneesModifiees) {
-        return tacheRepository.findById(id)
-                .map(tache -> {
-                    tache.setTitre(donneesModifiees.getTitre());
-                    tache.setDescription(donneesModifiees.getDescription());
-                    tache.setCouleur(donneesModifiees.getCouleur());
-                    tache.setStatut(donneesModifiees.getStatut());
-                    return ResponseEntity.ok(tacheRepository.save(tache));
-                })
+        return tacheService.mettreAJourTache(id, donneesModifiees)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 }
